@@ -27,23 +27,27 @@
       --ring-tint: rgba(52, 211, 153, 0.18);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    body {
+    html, body {
       margin: 0;
-      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+    }
+    body {
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
       display: flex;
       flex-direction: column;
-      height: 100dvh;
-      overflow: hidden;
     }
 
     /* Top Transport Bar */
     header {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 8px 10px;
+      padding: 7px 10px;
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
@@ -57,18 +61,18 @@
       align-items: center;
       gap: 6px;
       flex: 1;
-      min-width: 140px;
+      min-width: 130px;
     }
     #songTitle {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: var(--text);
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       padding: 5px 8px;
       border-radius: 6px;
       width: 100%;
-      max-width: 180px;
+      max-width: 170px;
       user-select: text;
     }
     .btn {
@@ -76,8 +80,8 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 12px;
+      padding: 5px 8px;
+      font-size: 11.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -96,7 +100,7 @@
     .track-bar {
       background: #13161c;
       border-bottom: 1px solid var(--border);
-      padding: 6px 10px;
+      padding: 5px 10px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -107,9 +111,9 @@
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: var(--muted);
-      padding: 5px 10px;
+      padding: 4px 10px;
       border-radius: 16px;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       display: flex;
       align-items: center;
@@ -124,7 +128,7 @@
       box-shadow: 0 0 10px var(--accent-glow);
     }
     .mute-dot {
-      font-size: 10px;
+      font-size: 9.5px;
       padding: 1px 4px;
       border-radius: 4px;
       background: rgba(0,0,0,0.35);
@@ -134,12 +138,12 @@
     .measure-toolbar {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
-      padding: 6px 10px;
+      padding: 5px 10px;
       display: flex;
       align-items: center;
       gap: 6px;
       overflow-x: auto;
-      font-size: 12px;
+      font-size: 11.5px;
       flex-shrink: 0;
     }
     .meta-badge {
@@ -151,15 +155,17 @@
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .subdiv-pill-row {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       background: #10131a;
       border: 1px solid var(--border);
       padding: 2px 5px;
       border-radius: 6px;
+      flex-shrink: 0;
     }
     .subdiv-btn {
       background: transparent;
@@ -167,7 +173,7 @@
       color: var(--muted);
       font-weight: 700;
       font-size: 11px;
-      padding: 3px 6px;
+      padding: 2px 5px;
       border-radius: 4px;
       cursor: pointer;
     }
@@ -176,16 +182,18 @@
       color: #000;
     }
 
-    /* Main Tablature Workspace — Always Visible, Scrollable & Interactive While Panel Is Up */
+    /* Main Tablature Workspace — Full Bar View + Vertical & Horizontal Scroll While Panel Is Open */
     #tabWorkspace {
       flex: 1 1 auto;
-      min-height: 150px;
+      min-height: 0;
       overflow-y: auto;
-      overflow-x: hidden;
-      padding: 10px 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+      padding: 8px 8px 18px 8px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
       background: #0b0d10;
       scroll-behavior: smooth;
       position: relative;
@@ -193,16 +201,15 @@
     }
     .measure-card {
       --cell-w: 24px;
-      --cell-h: 22px;
+      --cell-h: 21px;
       --lbl-w: 36px;
       --tab-fs: 12px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 6px;
+      padding: 6px 6px 8px 6px;
       width: 100%;
-      max-width: 100%;
-      overflow: hidden;
+      flex-shrink: 0;
     }
     .measure-card.selected-bar {
       border-color: var(--gold);
@@ -215,8 +222,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
-      font-size: 11px;
+      margin-bottom: 4px;
+      font-size: 10.5px;
       color: var(--muted);
       gap: 8px;
       flex-wrap: wrap;
@@ -266,7 +273,7 @@
     }
     .tab-cell {
       flex: 1 1 0;
-      min-width: 0;
+      min-width: var(--cell-w);
       height: var(--cell-h);
       display: flex;
       align-items: center;
@@ -277,7 +284,7 @@
       font-weight: 700;
       color: #fff;
       position: relative;
-      touch-action: none;
+      touch-action: pan-x pan-y;
     }
     .tab-cell.beat-start {
       border-left: 2px solid var(--gold);
@@ -330,7 +337,7 @@
     .ruler-row {
       display: flex;
       align-items: center;
-      height: 16px;
+      height: 15px;
       width: 100%;
     }
     .ruler-spacer {
@@ -343,8 +350,8 @@
     }
     .ruler-cell {
       flex: 1 1 0;
-      min-width: 0;
-      height: 16px;
+      min-width: var(--cell-w);
+      height: 15px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -369,7 +376,7 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      margin-top: 4px;
+      margin-top: 3px;
       padding-left: calc(var(--lbl-w) + 4px);
       width: 100%;
     }
@@ -379,7 +386,7 @@
       width: 100%;
     }
 
-    /* Docked Keyboard-Sized Multi-Tab Input Drawer (Never Covers Bars) */
+    /* Docked Multi-Tab Input Drawer (Stays Open & Leaves Full Bar + Scroll Room) */
     #inputDrawer {
       background: var(--panel);
       border-top: 2px solid var(--accent);
@@ -387,7 +394,7 @@
       flex-direction: column;
       z-index: 30;
       flex-shrink: 0;
-      max-height: 44dvh;
+      max-height: 36dvh;
     }
     #inputDrawer.collapsed .panel-tab-strip,
     #inputDrawer.collapsed .drawer-body {
@@ -400,7 +407,7 @@
       padding: 5px 10px;
       background: var(--panel-2);
       cursor: pointer;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       gap: 8px;
     }
@@ -419,7 +426,7 @@
       border: 1px solid var(--border);
       border-bottom: none;
       color: var(--muted);
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 6px 6px 0 0;
       font-size: 11px;
       font-weight: 700;
@@ -433,14 +440,15 @@
       color: #fff;
     }
     .drawer-body {
-      height: 205px;
-      max-height: 205px;
+      height: 168px;
+      max-height: 168px;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 7px 8px;
+      -webkit-overflow-scrolling: touch;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     /* Input Panel Action & Beat Mixer Strip */
@@ -453,7 +461,8 @@
       background: #10131a;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 5px 7px;
+      padding: 4px 7px;
+      flex-shrink: 0;
     }
     .panel-group {
       display: flex;
@@ -514,8 +523,8 @@
     }
     .tech-btn {
       flex: 1;
-      padding: 5px 4px;
-      font-size: 11px;
+      padding: 4px 4px;
+      font-size: 10.5px;
       font-weight: 700;
       background: #11151c;
       border: 1px solid var(--border);
@@ -533,16 +542,16 @@
     .num-grid {
       display: grid;
       grid-template-columns: repeat(9, 1fr);
-      gap: 4px;
+      gap: 3.5px;
     }
     .num-btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 7px 0;
+      padding: 5.5px 0;
       border-radius: 5px;
       font-weight: 700;
-      font-size: 12.5px;
+      font-size: 12px;
       text-align: center;
       cursor: pointer;
     }
@@ -557,18 +566,19 @@
       border: 1px solid var(--border);
       padding: 4px 8px;
       border-radius: 6px;
-      font-size: 11.5px;
+      font-size: 11px;
       flex-shrink: 0;
     }
     .note-readout-val {
       color: var(--cyan);
       font-weight: 800;
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .piano-scroll {
       overflow-x: auto;
       overflow-y: hidden;
-      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 3px;
       background: #090a0d;
       border-radius: 6px;
       border: 1px solid var(--border);
@@ -576,31 +586,31 @@
     }
     .piano-keys {
       position: relative;
-      height: 102px;
+      height: 86px;
       display: flex;
       width: max-content;
     }
     .white-key {
-      width: 30px;
-      height: 102px;
+      width: 28px;
+      height: 86px;
       background: #f8fafc;
       border: 1px solid #94a3b8;
       border-radius: 0 0 4px 4px;
       color: #0f172a;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 700;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 4px;
+      padding-bottom: 3px;
       cursor: pointer;
       flex-shrink: 0;
     }
     .white-key:active, .white-key.lit { background: var(--cyan); }
     .black-key {
       position: absolute;
-      width: 20px;
-      height: 62px;
+      width: 19px;
+      height: 52px;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 0 0 3px 3px;
@@ -609,7 +619,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 4px;
+      padding-bottom: 3px;
       z-index: 2;
       cursor: pointer;
     }
@@ -619,16 +629,16 @@
     .drum-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
+      gap: 4px;
     }
     .drum-btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 8px 6px;
+      padding: 6px 5px;
       border-radius: 6px;
       font-weight: 700;
-      font-size: 11px;
+      font-size: 10.5px;
       text-align: center;
       cursor: pointer;
     }
@@ -724,10 +734,10 @@
     <button id="renameTrackBtn" class="btn">✎ Track</button>
   </div>
 
-  <!-- Main Multi-Measure Tablature View (Always Open & Interactive Alongside Input Panel) -->
+  <!-- Main Multi-Measure Tablature View (Whole Bar Visible + Smooth Scroll While Panel Is Open) -->
   <main id="tabWorkspace"></main>
 
-  <!-- Docked Keyboard-Sized Multi-Tab Input Drawer -->
+  <!-- Docked Multi-Tab Input Drawer (Stays Open & Leaves Full Bar + Scroll Room) -->
   <section id="inputDrawer">
     <div class="drawer-handle" id="drawerToggle">
       <span id="drawerTitle">▼ Input Panel</span>
@@ -1579,7 +1589,7 @@
   }
 
   /* =========================================================================
-     8. RENDERING UI (FIT-TO-SCREEN MEASURES + KEYBOARD-SIZED MULTI-TAB PANEL)
+     8. RENDERING UI (FULL BAR IN VIEW + SCROLLABLE WHILE PANEL IS OPEN)
      ========================================================================= */
   function fitMeasureCardsToViewport() {
     const ws = document.getElementById("tabWorkspace");
@@ -1589,10 +1599,11 @@
       const cols = Math.max(1, Number(card.dataset.cols) || 16);
       const rows = Math.max(1, Number(card.dataset.rows) || 6);
       const lblW = cols > 24 ? 28 : cols > 16 ? 32 : 36;
-      const cellW = Math.max(8, (availW - lblW - 8) / cols);
-      const tabFs = cellW < 12 ? 9.5 : cellW < 16 ? 11 : 12.5;
-      const cellH = rows > 7 ? 19 : 22;
+      const cellW = Math.max(16, (availW - lblW - 8) / cols);
+      const tabFs = cellW < 18 ? 10.5 : cellW < 22 ? 11.5 : 12.5;
+      const cellH = rows > 7 ? 19 : 21;
       card.style.setProperty("--lbl-w", `${lblW}px`);
+      card.style.setProperty("--cell-w", `${cellW}px`);
       card.style.setProperty("--tab-fs", `${tabFs}px`);
       card.style.setProperty("--cell-h", `${cellH}px`);
     });
@@ -1744,7 +1755,7 @@
             selCol = cIdx;
             activeBeatMixerIdx = pos.beatIdx;
             ensureInputDrawerOpen();
-            if (tpl.category !== "drums" && cell && cell.val !== "" && cell.val !== null) {
+            if (tpl.category !== "drums" && cell && cell.val !== "" && cell.val !== null && e.shiftKey) {
               isDraggingRing = true;
               dragAnchor = {
                 barIdx: bIdx,
@@ -1754,7 +1765,6 @@
                   ? { val: cell.anchorVal, midi: cell.anchorMidi, tech: cell.tech }
                   : { ...cell }
               };
-              cellEl.setPointerCapture?.(e.pointerId);
             }
             renderToolbar();
             renderWorkspace();
@@ -2040,7 +2050,7 @@
       const ringBtn = document.createElement("button");
       ringBtn.className = "btn btn-ring" + (ringModeEnabled ? " active" : "");
       ringBtn.textContent = ringModeEnabled ? "~ Ring: ON" : "~ Ring Note";
-      ringBtn.title = "Insert ~ ring sustain or drag across counts on a note";
+      ringBtn.title = "Insert ~ ring sustain";
       ringBtn.onclick = () => {
         ringModeEnabled = !ringModeEnabled;
         if (ringModeEnabled) insertRingAtCurrentCell();
@@ -2117,7 +2127,7 @@
       keysContainer.className = "piano-keys";
 
       let whiteCount = 0;
-      const whiteWidth = 30;
+      const whiteWidth = 28;
       for (let midi = 21; midi <= 108; midi++) {
         const noteIdx = midi % 12;
         const isBlack = [1, 3, 6, 8, 10].includes(noteIdx);
@@ -2133,7 +2143,7 @@
         } else {
           const bk = document.createElement("div");
           bk.className = "black-key";
-          bk.style.left = (whiteCount * whiteWidth - 10) + "px";
+          bk.style.left = (whiteCount * whiteWidth - 9.5) + "px";
           bk.onclick = (e) => {
             e.stopPropagation();
             inputKeyboardNote(midi);
@@ -2143,7 +2153,7 @@
       }
       scrollWrap.appendChild(keysContainer);
       body.appendChild(scrollWrap);
-      setTimeout(() => { scrollWrap.scrollLeft = 620; }, 10);
+      setTimeout(() => { scrollWrap.scrollLeft = 580; }, 10);
 
       document.getElementById("keyRingBtn").onclick = () => {
         ringModeEnabled = !ringModeEnabled;
