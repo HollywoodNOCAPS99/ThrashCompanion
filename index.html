@@ -86,6 +86,7 @@
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-cyan { background: #164e63; border-color: var(--cyan); color: #e0f2fe; }
     .btn-gold { background: #452715; border-color: var(--gold); color: #ffedd5; }
+    .btn-danger { background: #450a0a; border-color: #991b1b; color: #fecaca; }
 
     /* Track Selector Strip */
     .track-bar {
@@ -524,6 +525,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       background: var(--panel-2);
       padding: 8px;
       border-radius: 6px;
@@ -546,7 +548,7 @@
   <!-- Top Transport & Project Controls -->
   <header>
     <div class="song-title-wrap">
-      <input id="songTitle" type="text" value="Deathcore Riff #1" aria-label="Song Name" />
+      <input id="songTitle" type="text" value="Untitled Song" aria-label="Song Name" />
     </div>
     <div style="display:flex; gap:5px; flex-wrap:wrap;">
       <button id="playBtn" class="btn btn-primary">▶ Play All</button>
@@ -629,7 +631,6 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  // Total note columns in a measure = beats in bar (bar.num) * notes per beat (bar.notesPerBeat)
   function getColsForBar(barMeta) {
     const beats = Math.max(1, Number(barMeta.num) || 4);
     const perBeat = ALLOWED_SUBDIVS.includes(Number(barMeta.notesPerBeat)) ? Number(barMeta.notesPerBeat) : 4;
@@ -717,73 +718,59 @@
   };
 
   /* =========================================================================
-     3. SONG STATE & STORAGE
+     3. SONG STATE & STORAGE (Clean Blank Start + Last Session Restore)
      ========================================================================= */
   function createEmptyMeasure(numCols, numRows) {
     return Array.from({ length: numRows }, () => Array.from({ length: numCols }, () => null));
   }
 
-  let song = {
-    id: "song_" + Date.now(),
-    title: "Deathcore Riff #1",
-    bars: [
-      { num: 4, den: 4, tempo: 140, notesPerBeat: 4 },
-      { num: 4, den: 4, tempo: 140, notesPerBeat: 4 }
-    ],
-    tracks: [
-      {
-        id: "trk_1",
-        name: "Lead Guitar (6)",
-        type: "guitar6",
-        tuning: [...INSTRUMENT_TEMPLATES.guitar6.defaultTuning],
-        muted: false,
-        measures: [
-          createEmptyMeasure(16, 6),
-          createEmptyMeasure(16, 6)
-        ]
-      },
-      {
-        id: "trk_2",
-        name: "Acoustic Drums",
-        type: "drums",
-        muted: false,
-        measures: [
-          createEmptyMeasure(16, 9),
-          createEmptyMeasure(16, 9)
-        ]
-      }
-    ]
-  };
+  function createBlankSong(title = "Untitled Song") {
+    return {
+      id: "song_" + Date.now(),
+      title,
+      updatedAt: Date.now(),
+      bars: [
+        { num: 4, den: 4, tempo: 140, notesPerBeat: 4 }
+      ],
+      tracks: [
+        {
+          id: "trk_1_" + Date.now(),
+          name: "Lead Guitar (6)",
+          type: "guitar6",
+          tuning: [...INSTRUMENT_TEMPLATES.guitar6.defaultTuning],
+          muted: false,
+          measures: [createEmptyMeasure(16, 6)]
+        },
+        {
+          id: "trk_2_" + Date.now(),
+          name: "Acoustic Drums",
+          type: "drums",
+          muted: false,
+          measures: [createEmptyMeasure(16, 9)]
+        }
+      ]
+    };
+  }
 
-  // Sample metal riff
-  song.tracks[0].measures[0][5][0] = { val: 0, tech: "PM" };
-  song.tracks[0].measures[0][5][2] = { val: 0, tech: "PM" };
-  song.tracks[0].measures[0][5][3] = { val: 0, tech: "PM" };
-  song.tracks[0].measures[0][4][4] = { val: 7, tech: "" };
-  song.tracks[0].measures[0][3][4] = { val: 9, tech: "" };
-  song.tracks[0].measures[0][5][6] = { val: 0, tech: "PM" };
-  song.tracks[0].measures[0][4][8] = { val: 8, tech: "b" };
-  song.tracks[0].measures[0][3][10] = { val: 10, tech: "PH" };
-  song.tracks[0].measures[0][4][12] = { val: 7, tech: "/" };
-  song.tracks[0].measures[0][4][14] = { val: 12, tech: "tr" };
+  function loadInitialSong() {
+    const allSongs = JSON.parse(localStorage.getItem("riffforge_songs") || "{}");
+    const lastId = localStorage.getItem("riffforge_last_song_id");
+    if (lastId && allSongs[lastId]) {
+      return allSongs[lastId];
+    }
+    const existingList = Object.values(allSongs);
+    if (existingList.length > 0) {
+      return existingList[existingList.length - 1];
+    }
+    return createBlankSong();
+  }
 
-  song.tracks[1].measures[0][0][0] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][8][0] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][3][2] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][8][2] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][3][4] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][7][4] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][3][6] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][8][6] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][3][8] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][8][8] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][3][10] = { val: "x", tech: "" };
-  song.tracks[1].measures[0][7][12] = { val: "o", tech: "" };
-  song.tracks[1].measures[0][2][14] = { val: "b", tech: "" };
+  let song = loadInitialSong();
+  document.getElementById("songTitle").value = song.title;
 
   let activeTrackIdx = 0;
   let selBar = 0;
-  let selRow = 5;
+  let selRow = 0;
   let selCol = 0;
   let activeTech = "";
   let copiedBarData = null;
@@ -791,9 +778,11 @@
 
   function saveCurrentSongToStorage() {
     song.title = document.getElementById("songTitle").value.trim() || "Untitled Song";
+    song.updatedAt = Date.now();
     const allSongs = JSON.parse(localStorage.getItem("riffforge_songs") || "{}");
     allSongs[song.id] = song;
     localStorage.setItem("riffforge_songs", JSON.stringify(allSongs));
+    localStorage.setItem("riffforge_last_song_id", song.id);
   }
 
   /* =========================================================================
@@ -1237,7 +1226,6 @@
         const oldGrid = trk.measures[b];
         trk.measures[b] = oldGrid.map(row => {
           const nextRow = Array.from({ length: newCols }, () => null);
-          // Map existing notes proportionally by beat position so notes stay aligned to beats
           for (let c = 0; c < oldCols; c++) {
             if (!row[c]) continue;
             const beatFloat = c / oldPerBeat;
@@ -1388,7 +1376,6 @@
 
       card.appendChild(gridEl);
 
-      // Standard tablature lines & beat/note-slot indicator directly underneath the bar
       const bottomRuler = document.createElement("div");
       bottomRuler.className = "tab-bottom-ruler";
 
@@ -1440,7 +1427,6 @@
       bottomRuler.appendChild(beatRow);
       bottomRuler.appendChild(slotRow);
 
-      // Standard tab lines underneath the bar
       const staffLinesDiv = document.createElement("div");
       staffLinesDiv.className = "tab-staff-lines";
       const lineCount = tpl.category === "strings" ? track.tuning.length : 4;
@@ -2011,24 +1997,29 @@
   };
 
   /* =========================================================================
-     11. SONG MANAGER, BAR OPERATIONS & TRANSPORT
+     11. SONG MANAGER (WITH DELETE), BAR OPERATIONS & TRANSPORT
      ========================================================================= */
-  document.getElementById("songsBtn").onclick = () => {
+  function openSongsModal() {
     saveCurrentSongToStorage();
     const allSongs = JSON.parse(localStorage.getItem("riffforge_songs") || "{}");
     const listHtml = Object.values(allSongs).map(s => `
       <div class="saved-song-item">
-        <div>
-          <strong>${s.title}</strong>
+        <div style="flex:1; min-width:0;">
+          <strong style="display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            ${s.title} ${s.id === song.id ? '<span style="color:var(--cyan); font-size:10px;">(Current)</span>' : ""}
+          </strong>
           <div style="font-size:11px; color:var(--muted);">${s.tracks.length} tracks &bull; ${s.bars.length} bars</div>
         </div>
-        <button class="btn btn-primary load-song-btn" data-id="${s.id}">Open</button>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="btn btn-primary load-song-btn" data-id="${s.id}">Open</button>
+          <button class="btn btn-danger delete-song-btn" data-id="${s.id}" title="Delete Song">Delete</button>
+        </div>
       </div>
     `).join("");
 
     openModal(`
       <h3>Saved Songs & Backup</h3>
-      <button class="btn btn-cyan" id="newSongBtn">+ Create Brand New Song</button>
+      <button class="btn btn-cyan" id="newSongBtn">+ Create Brand New Blank Song</button>
       <label>Import Song File (.json) from iPhone Files
         <input type="file" id="importJsonInput" accept=".json" />
       </label>
@@ -2040,7 +2031,9 @@
 
     document.querySelectorAll(".load-song-btn").forEach(btn => {
       btn.onclick = () => {
+        stopPlayback();
         song = allSongs[btn.dataset.id];
+        localStorage.setItem("riffforge_last_song_id", song.id);
         document.getElementById("songTitle").value = song.title;
         activeTrackIdx = 0;
         selBar = 0; selRow = 0; selCol = 0;
@@ -2049,20 +2042,38 @@
       };
     });
 
-    document.getElementById("newSongBtn").onclick = () => {
-      song = {
-        id: "song_" + Date.now(),
-        title: "New Metal Track",
-        bars: [{ num: 4, den: 4, tempo: 140, notesPerBeat: 4 }],
-        tracks: [{
-          id: "trk_" + Date.now(),
-          name: "6-Str Guitar",
-          type: "guitar6",
-          tuning: [...INSTRUMENT_TEMPLATES.guitar6.defaultTuning],
-          muted: false,
-          measures: [createEmptyMeasure(16, 6)]
-        }]
+    document.querySelectorAll(".delete-song-btn").forEach(btn => {
+      btn.onclick = () => {
+        const targetId = btn.dataset.id;
+        const targetSong = allSongs[targetId];
+        if (!targetSong) return;
+        if (!confirm(`Delete "${targetSong.title}" permanently?`)) return;
+
+        delete allSongs[targetId];
+        localStorage.setItem("riffforge_songs", JSON.stringify(allSongs));
+
+        if (targetId === song.id) {
+          stopPlayback();
+          const remaining = Object.values(allSongs);
+          if (remaining.length > 0) {
+            song = remaining[remaining.length - 1];
+            localStorage.setItem("riffforge_last_song_id", song.id);
+          } else {
+            song = createBlankSong();
+            saveCurrentSongToStorage();
+          }
+          document.getElementById("songTitle").value = song.title;
+          activeTrackIdx = 0;
+          selBar = 0; selRow = 0; selCol = 0;
+          renderAll();
+        }
+        openSongsModal();
       };
+    });
+
+    document.getElementById("newSongBtn").onclick = () => {
+      stopPlayback();
+      song = createBlankSong("Untitled Song");
       document.getElementById("songTitle").value = song.title;
       activeTrackIdx = 0;
       selBar = 0; selRow = 0; selCol = 0;
@@ -2079,8 +2090,12 @@
         try {
           const loaded = JSON.parse(reader.result);
           if (loaded && loaded.tracks && loaded.bars) {
+            stopPlayback();
+            if (!loaded.id) loaded.id = "song_" + Date.now();
             song = loaded;
             document.getElementById("songTitle").value = song.title;
+            activeTrackIdx = 0;
+            selBar = 0; selRow = 0; selCol = 0;
             saveCurrentSongToStorage();
             closeModal();
             renderAll();
@@ -2091,7 +2106,9 @@
       };
       reader.readAsText(file);
     };
-  };
+  }
+
+  document.getElementById("songsBtn").onclick = openSongsModal;
 
   document.getElementById("addBarBtn").onclick = () => {
     const lastBar = song.bars[song.bars.length - 1];
