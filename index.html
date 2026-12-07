@@ -134,7 +134,7 @@
       background: rgba(0,0,0,0.35);
     }
 
-    /* Bar & Subdivision Controls */
+    /* Bar & Per-Track Subdivision Controls */
     .measure-toolbar {
       background: var(--panel);
       border-bottom: 1px solid var(--border);
@@ -719,12 +719,12 @@
   <!-- Track Switcher -->
   <div class="track-bar" id="trackBar"></div>
 
-  <!-- Measure / Notes-Per-Beat / Tempo / Time Signature Controls -->
+  <!-- Measure / Per-Track Notes-Per-Beat / Tempo / Time Signature Controls -->
   <div class="measure-toolbar">
-    <button id="barMetaBtn" class="meta-badge" title="Change Tempo, Time Signature, or Notes Per Beat">
+    <button id="barMetaBtn" class="meta-badge" title="Change Tempo, Time Signature, or Notes Per Beat for This Track">
       Bar 1 | 4/4 | 140 BPM | Mixed Beat ✎
     </button>
-    <div class="subdiv-pill-row" id="quickSubdivRow" title="Set all beats in current bar (1, 2, 3, 4, 5, 6, 8)">
+    <div class="subdiv-pill-row" id="quickSubdivRow" title="Set all beats in current bar for active track only (1, 2, 3, 4, 5, 6, 8)">
       <span style="font-size:10px; color:var(--muted); margin-right:2px;">All Beats:</span>
     </div>
     <button id="addBarBtn" class="btn">+ Bar</button>
@@ -776,7 +776,7 @@
   document.head.appendChild(manifestLink);
 
   /* =========================================================================
-     2. MUSIC THEORY & INSTRUMENT DEFINITIONS (PER-BEAT SUBDIVISIONS)
+     2. MUSIC THEORY & PER-TRACK / PER-BEAT SUBDIVISION HELPERS
      ========================================================================= */
   const ALLOWED_SUBDIVS = [1, 2, 3, 4, 5, 6, 8];
   const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -790,9 +790,25 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
 
-  function normalizeBeatSubdivs(barMeta) {
+  function normalizeBeatSubdivs(barMeta, track = null) {
     const beats = Math.max(1, Number(barMeta.num) || 4);
     const fallback = ALLOWED_SUBDIVS.includes(Number(barMeta.notesPerBeat)) ? Number(barMeta.notesPerBeat) : 4;
+
+    if (track) {
+      if (!track.barSubdivs) track.barSubdivs = {};
+      const existing = track.barSubdivs[barMeta.id];
+      const baseArr = Array.isArray(existing) && existing.length > 0
+        ? existing
+        : (Array.isArray(barMeta.beatSubdivs) ? barMeta.beatSubdivs : []);
+      const out = [];
+      for (let b = 0; b < beats; b++) {
+        const val = Number(baseArr[b]);
+        out.push(ALLOWED_SUBDIVS.includes(val) ? val : fallback);
+      }
+      track.barSubdivs[barMeta.id] = out;
+      return out;
+    }
+
     const raw = Array.isArray(barMeta.beatSubdivs) ? barMeta.beatSubdivs : [];
     const out = [];
     for (let b = 0; b < beats; b++) {
@@ -804,13 +820,13 @@
     return out;
   }
 
-  function getColsForBar(barMeta) {
-    const arr = normalizeBeatSubdivs(barMeta);
+  function getColsForBar(barMeta, track = null) {
+    const arr = normalizeBeatSubdivs(barMeta, track);
     return arr.reduce((sum, n) => sum + n, 0);
   }
 
-  function getColumnSlotInfo(colIdx, barMeta) {
-    const arr = normalizeBeatSubdivs(barMeta);
+  function getColumnSlotInfo(colIdx, barMeta, track = null) {
+    const arr = normalizeBeatSubdivs(barMeta, track);
     let running = 0;
     for (let b = 0; b < arr.length; b++) {
       const count = arr[b];
@@ -838,8 +854,8 @@
     };
   }
 
-  function getStepDurationSec(colIdx, barMeta) {
-    const info = getColumnSlotInfo(colIdx, barMeta);
+  function getStepDurationSec(colIdx, barMeta, track = null) {
+    const info = getColumnSlotInfo(colIdx, barMeta, track);
     return (60 / (Number(barMeta.tempo) || 140)) / info.perBeat;
   }
 
@@ -917,55 +933,87 @@
   };
 
   /* =========================================================================
-     3. SONG STATE & STORAGE
+     3. SONG STATE & STORAGE (PER-TRACK SUBDIVISIONS)
      ========================================================================= */
   function createEmptyMeasure(numCols, numRows) {
     return Array.from({ length: numRows }, () => Array.from({ length: numCols }, () => null));
   }
 
   function createBlankSong(title = "Untitled Song") {
+    const barId = "bar_" + Date.now() + "_0";
+    const t1Id = "trk_1_" + Date.now();
+    const t2Id = "trk_2_" + Date.now();
     return {
       id: "song_" + Date.now(),
       title,
       updatedAt: Date.now(),
       bars: [
-        { num: 4, den: 4, tempo: 140, notesPerBeat: 4, beatSubdivs: [4, 4, 4, 4] }
+        { id: barId, num: 4, den: 4, tempo: 140, notesPerBeat: 4, beatSubdivs: [4, 4, 4, 4] }
       ],
       tracks: [
         {
-          id: "trk_1_" + Date.now(),
+          id: t1Id,
           name: "Lead Guitar (6)",
           type: "guitar6",
           tuning: [...INSTRUMENT_TEMPLATES.guitar6.defaultTuning],
           muted: false,
+          barSubdivs: { [barId]: [4, 4, 4, 4] },
           measures: [createEmptyMeasure(16, 6)]
         },
         {
-          id: "trk_2_" + Date.now(),
+          id: t2Id,
           name: "Acoustic Drums",
           type: "drums",
           muted: false,
+          barSubdivs: { [barId]: [4, 4, 4, 4] },
           measures: [createEmptyMeasure(16, 9)]
         }
       ]
     };
   }
 
+  function ensureSongSchema(s) {
+    if (!s || !Array.isArray(s.bars) || !Array.isArray(s.tracks)) return createBlankSong();
+    s.bars.forEach((b, idx) => {
+      if (!b.id) b.id = `bar_${s.id || Date.now()}_${idx}`;
+      normalizeBeatSubdivs(b);
+    });
+    s.tracks.forEach(trk => {
+      if (!trk.barSubdivs) trk.barSubdivs = {};
+      s.bars.forEach((b, bIdx) => {
+        const subArr = normalizeBeatSubdivs(b, trk);
+        const expectedCols = getColsForBar(b, trk);
+        const existingGrid = trk.measures[bIdx];
+        if (!Array.isArray(existingGrid)) {
+          const tpl = INSTRUMENT_TEMPLATES[trk.type];
+          const numRows = tpl.category === "strings" ? tpl.defaultTuning.length :
+                          tpl.category === "keys" ? tpl.staffLines.length : tpl.pieces.length;
+          trk.measures[bIdx] = createEmptyMeasure(expectedCols, numRows);
+        } else {
+          trk.measures[bIdx] = existingGrid.map(row =>
+            Array.from({ length: expectedCols }, (_, c) => row[c] || null)
+          );
+        }
+        trk.barSubdivs[b.id] = subArr;
+      });
+    });
+    return s;
+  }
+
   function loadInitialSong() {
     const allSongs = JSON.parse(localStorage.getItem("riffforge_songs") || "{}");
     const lastId = localStorage.getItem("riffforge_last_song_id");
     if (lastId && allSongs[lastId]) {
-      return allSongs[lastId];
+      return ensureSongSchema(allSongs[lastId]);
     }
     const existingList = Object.values(allSongs);
     if (existingList.length > 0) {
-      return existingList[existingList.length - 1];
+      return ensureSongSchema(existingList[existingList.length - 1]);
     }
     return createBlankSong();
   }
 
   let song = loadInitialSong();
-  song.bars.forEach(b => normalizeBeatSubdivs(b));
   document.getElementById("songTitle").value = song.title;
 
   let activeTrackIdx = 0;
@@ -1319,22 +1367,62 @@
   }
 
   /* =========================================================================
-     5. MULTI-TRACK SEQUENCER PLAYBACK ENGINE (WITH RING SUSTAIN & AUTO-SCROLL)
+     5. MULTI-TRACK INDEPENDENT SUBDIVISION PLAYBACK ENGINE
      ========================================================================= */
   let isPlaying = false;
   let playTimer = null;
   let playBar = 0;
-  let playCol = 0;
+  let playTickInBar = 0;
   let lastScrolledBar = -1;
 
-  function countRingStepsAhead(rowArr, startCol, barMeta) {
+  function lcm(a, b) {
+    const gcd = (x, y) => (y === 0 ? x : gcd(y, x % y));
+    return (a * b) / gcd(a, b);
+  }
+
+  function getBarMicroGridCount(barMeta) {
+    let totalMicro = 1;
+    song.tracks.forEach(trk => {
+      if (trk.muted) return;
+      const arr = normalizeBeatSubdivs(barMeta, trk);
+      arr.forEach(s => {
+        totalMicro = lcm(totalMicro, s);
+      });
+    });
+    return Math.max(1, totalMicro * Math.max(1, Number(barMeta.num) || 4));
+  }
+
+  function mapMicroTickToTrackCol(microTickInBar, totalMicroInBar, barMeta, track) {
+    const beats = Math.max(1, Number(barMeta.num) || 4);
+    const arr = normalizeBeatSubdivs(barMeta, track);
+    const totalCols = arr.reduce((a, b) => a + b, 0);
+    const microPerBeat = totalMicroInBar / beats;
+
+    const beatIdx = Math.min(beats - 1, Math.floor(microTickInBar / microPerBeat));
+    const intoBeatMicro = microTickInBar - beatIdx * microPerBeat;
+    const perBeat = arr[beatIdx];
+    const slotIdx = Math.min(perBeat - 1, Math.floor((intoBeatMicro / microPerBeat) * perBeat));
+
+    const prevIntoBeatMicro = Math.max(0, intoBeatMicro - 1);
+    const prevSlotIdx = Math.min(perBeat - 1, Math.floor((prevIntoBeatMicro / microPerBeat) * perBeat));
+    const isNewCol = microTickInBar === 0 || prevSlotIdx !== slotIdx || Math.floor((microTickInBar - 1) / microPerBeat) !== beatIdx;
+
+    let beatStartCol = 0;
+    for (let i = 0; i < beatIdx; i++) beatStartCol += arr[i];
+    const colIdx = Math.min(totalCols - 1, beatStartCol + slotIdx);
+    const colDurSec = (60 / (Number(barMeta.tempo) || 140)) / perBeat;
+
+    return { colIdx, isNewCol, colDurSec };
+  }
+
+  function countRingStepsAhead(rowArr, startCol, barMeta, track) {
     let steps = 1;
-    let curSec = getStepDurationSec(startCol, barMeta);
+    let curSec = getStepDurationSec(startCol, barMeta, track);
     for (let c = startCol + 1; c < rowArr.length; c++) {
       const nextCell = rowArr[c];
       if (nextCell && nextCell.ring) {
         steps++;
-        curSec += getStepDurationSec(c, barMeta);
+        curSec += getStepDurationSec(c, barMeta, track);
       } else {
         break;
       }
@@ -1347,7 +1435,7 @@
     ensureAudio();
     isPlaying = true;
     playBar = selBar;
-    playCol = 0;
+    playTickInBar = 0;
     lastScrolledBar = -1;
     document.getElementById("playBtn").textContent = "❚❚ Playing...";
 
@@ -1355,39 +1443,51 @@
       if (!isPlaying) return;
       ensureAudio();
       const barMeta = song.bars[playBar];
-      const numCols = getColsForBar(barMeta);
-      const stepSec = getStepDurationSec(playCol, barMeta);
+      const beats = Math.max(1, Number(barMeta.num) || 4);
+      const totalMicro = getBarMicroGridCount(barMeta);
+      const microSec = (60 / (Number(barMeta.tempo) || 140)) / (totalMicro / beats);
 
-      song.tracks.forEach(track => {
+      const activeColsThisTick = [];
+
+      song.tracks.forEach((track, tIdx) => {
         if (track.muted) return;
         const grid = track.measures[playBar];
         if (!grid) return;
 
+        const mapped = mapMicroTickToTrackCol(playTickInBar, totalMicro, barMeta, track);
+        if (tIdx === activeTrackIdx) {
+          activeColsThisTick.push(mapped.colIdx);
+        }
+        if (!mapped.isNewCol) return;
+
+        const cIdx = mapped.colIdx;
+        const stepSec = mapped.colDurSec;
+
         if (track.type.startsWith("guitar")) {
           grid.forEach((rowArr, rIdx) => {
-            const cell = rowArr[playCol];
+            const cell = rowArr[cIdx];
             if (cell && cell.val !== "" && cell.val !== null && !cell.ring) {
               const midi = track.tuning[rIdx] + Number(cell.val);
-              const sustain = countRingStepsAhead(rowArr, playCol, barMeta);
+              const sustain = countRingStepsAhead(rowArr, cIdx, barMeta, track);
               const dur = sustain.steps > 1 ? sustain.totalSec * 0.96 : stepSec * 1.45;
               triggerGuitarNote(midi, cell.tech, 0, dur);
             }
           });
         } else if (track.type.startsWith("bass")) {
           grid.forEach((rowArr, rIdx) => {
-            const cell = rowArr[playCol];
+            const cell = rowArr[cIdx];
             if (cell && cell.val !== "" && cell.val !== null && !cell.ring) {
               const midi = track.tuning[rIdx] + Number(cell.val);
-              const sustain = countRingStepsAhead(rowArr, playCol, barMeta);
+              const sustain = countRingStepsAhead(rowArr, cIdx, barMeta, track);
               const dur = sustain.steps > 1 ? sustain.totalSec * 0.96 : stepSec * 1.6;
               triggerBassNote(midi, cell.tech, 0, dur);
             }
           });
         } else if (track.type === "supersaw" || track.type === "piano") {
           grid.forEach(rowArr => {
-            const cell = rowArr[playCol];
+            const cell = rowArr[cIdx];
             if (cell && cell.midi !== undefined && !cell.ring) {
-              const sustain = countRingStepsAhead(rowArr, playCol, barMeta);
+              const sustain = countRingStepsAhead(rowArr, cIdx, barMeta, track);
               const baseMult = track.type === "supersaw" ? 1.8 : 2.0;
               const dur = sustain.steps > 1 ? sustain.totalSec * 0.98 : stepSec * baseMult;
               if (track.type === "supersaw") triggerSuperSaw(cell.midi, 0, dur);
@@ -1397,7 +1497,7 @@
         } else if (track.type === "drums") {
           const pieces = INSTRUMENT_TEMPLATES.drums.pieces;
           grid.forEach((rowArr, rIdx) => {
-            const cell = rowArr[playCol];
+            const cell = rowArr[cIdx];
             if (cell && cell.val) {
               triggerDrum(pieces[rIdx].code, 0);
             }
@@ -1405,17 +1505,17 @@
         }
       });
 
-      highlightPlaybackColumn(playBar, playCol);
+      highlightPlaybackColumns(playBar, activeColsThisTick);
 
-      playCol++;
-      if (playCol >= numCols) {
-        playCol = 0;
+      playTickInBar++;
+      if (playTickInBar >= totalMicro) {
+        playTickInBar = 0;
         playBar++;
         if (playBar >= song.bars.length) {
           playBar = 0;
         }
       }
-      playTimer = setTimeout(step, stepSec * 1000);
+      playTimer = setTimeout(step, microSec * 1000);
     }
     step();
   }
@@ -1429,10 +1529,12 @@
     document.querySelectorAll(".measure-card.playing-bar").forEach(el => el.classList.remove("playing-bar"));
   }
 
-  function highlightPlaybackColumn(barIdx, colIdx) {
+  function highlightPlaybackColumns(barIdx, colIndices) {
     document.querySelectorAll(".tab-cell.playing").forEach(el => el.classList.remove("playing"));
-    document.querySelectorAll(`.tab-cell[data-bar="${barIdx}"][data-col="${colIdx}"]`).forEach(el => {
-      el.classList.add("playing");
+    colIndices.forEach(cIdx => {
+      document.querySelectorAll(`.tab-cell[data-bar="${barIdx}"][data-col="${cIdx}"]`).forEach(el => {
+        el.classList.add("playing");
+      });
     });
 
     document.querySelectorAll(".measure-card.playing-bar").forEach(el => el.classList.remove("playing-bar"));
@@ -1450,7 +1552,7 @@
   }
 
   /* =========================================================================
-     6. PER-BEAT & BAR SUBDIVISION RESIZING (1, 2, 3, 4, 5, 6, 8)
+     6. PER-TRACK / PER-BEAT SUBDIVISION RESIZING (ISOLATED TO ACTIVE TRACK)
      ========================================================================= */
   function resampleMeasureToSubdivs(oldGrid, oldSubdivs, newSubdivs) {
     const oldTotal = oldSubdivs.reduce((a, b) => a + b, 0);
@@ -1489,22 +1591,19 @@
     });
   }
 
-  function setSingleBeatSubdivision(barIdx, beatIdx, newPerBeat) {
+  function setSingleBeatSubdivisionForActiveTrack(barIdx, beatIdx, newPerBeat) {
     if (!ALLOWED_SUBDIVS.includes(newPerBeat)) return;
     const barMeta = song.bars[barIdx];
-    const oldSubdivs = [...normalizeBeatSubdivs(barMeta)];
+    const trk = song.tracks[activeTrackIdx];
+    const oldSubdivs = [...normalizeBeatSubdivs(barMeta, trk)];
     if (beatIdx < 0 || beatIdx >= oldSubdivs.length) return;
 
     const newSubdivs = [...oldSubdivs];
     newSubdivs[beatIdx] = newPerBeat;
-    barMeta.beatSubdivs = newSubdivs;
-    barMeta.notesPerBeat = newSubdivs[0];
+    trk.barSubdivs[barMeta.id] = newSubdivs;
+    trk.measures[barIdx] = resampleMeasureToSubdivs(trk.measures[barIdx], oldSubdivs, newSubdivs);
 
-    song.tracks.forEach(trk => {
-      trk.measures[barIdx] = resampleMeasureToSubdivs(trk.measures[barIdx], oldSubdivs, newSubdivs);
-    });
-
-    const maxCols = getColsForBar(song.bars[selBar]);
+    const maxCols = getColsForBar(song.bars[selBar], trk);
     if (selCol >= maxCols) selCol = Math.max(0, maxCols - 1);
     saveCurrentSongToStorage();
     renderToolbar();
@@ -1512,21 +1611,18 @@
     renderDrawer();
   }
 
-  function setBarAllBeatsSubdivision(barIdx, newPerBeat, applyForward = true) {
+  function setBarAllBeatsSubdivisionForActiveTrack(barIdx, newPerBeat, applyForward = true) {
     if (!ALLOWED_SUBDIVS.includes(newPerBeat)) return;
+    const trk = song.tracks[activeTrackIdx];
     for (let b = barIdx; b < song.bars.length; b++) {
       if (!applyForward && b > barIdx) break;
       const barMeta = song.bars[b];
-      const oldSubdivs = [...normalizeBeatSubdivs(barMeta)];
+      const oldSubdivs = [...normalizeBeatSubdivs(barMeta, trk)];
       const newSubdivs = oldSubdivs.map(() => newPerBeat);
-      barMeta.beatSubdivs = newSubdivs;
-      barMeta.notesPerBeat = newPerBeat;
-
-      song.tracks.forEach(trk => {
-        trk.measures[b] = resampleMeasureToSubdivs(trk.measures[b], oldSubdivs, newSubdivs);
-      });
+      trk.barSubdivs[barMeta.id] = newSubdivs;
+      trk.measures[b] = resampleMeasureToSubdivs(trk.measures[b], oldSubdivs, newSubdivs);
     }
-    const maxCols = getColsForBar(song.bars[selBar]);
+    const maxCols = getColsForBar(song.bars[selBar], trk);
     if (selCol >= maxCols) selCol = Math.max(0, maxCols - 1);
     saveCurrentSongToStorage();
     renderToolbar();
@@ -1561,7 +1657,7 @@
 
   function clearCurrentBar(barIdx = selBar) {
     const trk = song.tracks[activeTrackIdx];
-    const numCols = getColsForBar(song.bars[barIdx]);
+    const numCols = getColsForBar(song.bars[barIdx], trk);
     const numRows = trk.measures[barIdx].length;
     trk.measures[barIdx] = createEmptyMeasure(numCols, numRows);
     selCol = 0;
@@ -1575,9 +1671,11 @@
       clearCurrentBar(0);
       return;
     }
+    const removedBar = song.bars[barIdx];
     song.bars.splice(barIdx, 1);
     song.tracks.forEach(trk => {
       trk.measures.splice(barIdx, 1);
+      if (trk.barSubdivs && removedBar?.id) delete trk.barSubdivs[removedBar.id];
     });
     selBar = Math.min(barIdx, song.bars.length - 1);
     selCol = 0;
@@ -1627,6 +1725,8 @@
         }
         activeTrackIdx = idx;
         selRow = 0;
+        const maxCols = getColsForBar(song.bars[selBar], song.tracks[activeTrackIdx]);
+        if (selCol >= maxCols) selCol = Math.max(0, maxCols - 1);
         renderAll();
       });
       bar.appendChild(chip);
@@ -1643,13 +1743,13 @@
     const track = song.tracks[activeTrackIdx];
     const tpl = INSTRUMENT_TEMPLATES[track.type];
     const currentBarMeta = song.bars[selBar] || song.bars[0];
-    const subdivs = normalizeBeatSubdivs(currentBarMeta);
-    const posInfo = getColumnSlotInfo(selCol, currentBarMeta);
+    const subdivs = normalizeBeatSubdivs(currentBarMeta, track);
+    const posInfo = getColumnSlotInfo(selCol, currentBarMeta, track);
     activeBeatMixerIdx = posInfo.beatIdx;
 
     const beatSummary = subdivs.join("-");
     document.getElementById("barMetaBtn").textContent =
-      `Bar ${selBar + 1} | ${currentBarMeta.num}/${currentBarMeta.den} | ${currentBarMeta.tempo} BPM | [${beatSummary}] (B${posInfo.beat}:${posInfo.slot}/${posInfo.perBeat}) ✎`;
+      `Bar ${selBar + 1} | ${currentBarMeta.num}/${currentBarMeta.den} | ${currentBarMeta.tempo} BPM | ${track.name}: [${beatSummary}] (B${posInfo.beat}:${posInfo.slot}/${posInfo.perBeat}) ✎`;
     document.getElementById("tuningBtn").style.display =
       tpl.category === "strings" ? "inline-flex" : "none";
 
@@ -1660,7 +1760,7 @@
       const btn = document.createElement("button");
       btn.className = "subdiv-btn" + (allSame && subdivs[0] === n ? " active" : "");
       btn.textContent = n;
-      btn.onclick = () => setBarAllBeatsSubdivision(selBar, n, true);
+      btn.onclick = () => setBarAllBeatsSubdivisionForActiveTrack(selBar, n, true);
       quickRow.appendChild(btn);
     });
   }
@@ -1676,8 +1776,8 @@
     const tpl = INSTRUMENT_TEMPLATES[track.type];
 
     song.bars.forEach((barMeta, bIdx) => {
-      const subdivs = normalizeBeatSubdivs(barMeta);
-      const numCols = getColsForBar(barMeta);
+      const subdivs = normalizeBeatSubdivs(barMeta, track);
+      const numCols = getColsForBar(barMeta, track);
       const measureGrid = track.measures[bIdx];
       const card = document.createElement("div");
       card.className = "measure-card" + (bIdx === selBar ? " selected-bar" : "");
@@ -1687,7 +1787,7 @@
 
       card.innerHTML = `
         <div class="measure-header">
-          <span><strong>BAR ${bIdx + 1}</strong> &bull; ${barMeta.num}/${barMeta.den} &bull; ${barMeta.tempo} BPM &bull; Beats: <strong>[${subdivs.join("-")}]</strong> (${numCols} counts)</span>
+          <span><strong>BAR ${bIdx + 1}</strong> &bull; ${barMeta.num}/${barMeta.den} &bull; ${barMeta.tempo} BPM &bull; ${track.name} Beats: <strong>[${subdivs.join("-")}]</strong> (${numCols} counts)</span>
           <span>${track.name}</span>
         </div>
       `;
@@ -1718,7 +1818,7 @@
 
         for (let cIdx = 0; cIdx < numCols; cIdx++) {
           const cell = rowArr[cIdx];
-          const pos = getColumnSlotInfo(cIdx, barMeta);
+          const pos = getColumnSlotInfo(cIdx, barMeta, track);
           const isRingCell = Boolean(cell && cell.ring);
           const cellEl = document.createElement("div");
           cellEl.className = "tab-cell" +
@@ -1821,7 +1921,7 @@
       slotRow.appendChild(slotSpacer);
 
       for (let cIdx = 0; cIdx < numCols; cIdx++) {
-        const pos = getColumnSlotInfo(cIdx, barMeta);
+        const pos = getColumnSlotInfo(cIdx, barMeta, track);
         const isSelectedSlot = (bIdx === selBar && cIdx === selCol);
 
         const bCell = document.createElement("div");
@@ -1953,7 +2053,7 @@
 
     if (activePanelTab === "beats") {
       const barMeta = song.bars[selBar] || song.bars[0];
-      const subdivs = normalizeBeatSubdivs(barMeta);
+      const subdivs = normalizeBeatSubdivs(barMeta, track);
       if (activeBeatMixerIdx >= subdivs.length) activeBeatMixerIdx = 0;
 
       const beatBox = document.createElement("div");
@@ -1961,7 +2061,7 @@
 
       const topLine = document.createElement("div");
       topLine.className = "beat-mixer-top";
-      topLine.innerHTML = `<span style="color:var(--gold); font-weight:700;">Bar ${selBar + 1} Beat Mixer:</span>`;
+      topLine.innerHTML = `<span style="color:var(--gold); font-weight:700;">${track.name} &bull; Bar ${selBar + 1} Beats:</span>`;
 
       const beatTabs = document.createElement("div");
       beatTabs.className = "beat-tabs";
@@ -1971,7 +2071,7 @@
         bPill.textContent = `B${bIdx + 1} (${nPerBeat})`;
         bPill.onclick = () => {
           activeBeatMixerIdx = bIdx;
-          const pos = getColumnSlotInfo(selCol, barMeta);
+          const pos = getColumnSlotInfo(selCol, barMeta, track);
           if (pos.beatIdx !== bIdx) {
             let start = 0;
             for (let i = 0; i < bIdx; i++) start += subdivs[i];
@@ -2000,7 +2100,7 @@
         const sBtn = document.createElement("button");
         sBtn.className = "subdiv-btn" + (curBeatCount === cnt ? " active" : "");
         sBtn.textContent = `${cnt}/beat`;
-        sBtn.onclick = () => setSingleBeatSubdivision(selBar, activeBeatMixerIdx, cnt);
+        sBtn.onclick = () => setSingleBeatSubdivisionForActiveTrack(selBar, activeBeatMixerIdx, cnt);
         subRow.appendChild(sBtn);
       });
       beatBox.appendChild(subRow);
@@ -2300,7 +2400,7 @@
   }
 
   function advanceCursor() {
-    const maxCols = getColsForBar(song.bars[selBar]);
+    const maxCols = getColsForBar(song.bars[selBar], song.tracks[activeTrackIdx]);
     selCol++;
     if (selCol >= maxCols) {
       selCol = 0;
@@ -2311,7 +2411,7 @@
   }
 
   /* =========================================================================
-     10. MODALS
+     10. MODALS (PER-TRACK NOTES PER BEAT, ISOLATED TO ACTIVE TRACK)
      ========================================================================= */
   function openModal(html) {
     const backdrop = document.getElementById("modalBackdrop");
@@ -2355,13 +2455,19 @@
       const numRows = tpl.category === "strings" ? tpl.defaultTuning.length :
                       tpl.category === "keys" ? tpl.staffLines.length : tpl.pieces.length;
 
-      const measures = song.bars.map(b => createEmptyMeasure(getColsForBar(b), numRows));
+      const barSubdivs = {};
+      const measures = song.bars.map(b => {
+        const subArr = normalizeBeatSubdivs(b);
+        barSubdivs[b.id] = [...subArr];
+        return createEmptyMeasure(getColsForBar(b, { barSubdivs }), numRows);
+      });
       song.tracks.push({
         id: "trk_" + Date.now(),
         name,
         type,
         tuning: tpl.defaultTuning ? [...tpl.defaultTuning] : undefined,
         muted: false,
+        barSubdivs,
         measures
       });
       activeTrackIdx = song.tracks.length - 1;
@@ -2430,14 +2536,15 @@
 
   document.getElementById("barMetaBtn").onclick = () => {
     const cur = song.bars[selBar];
-    const subdivs = normalizeBeatSubdivs(cur);
+    const activeTrk = song.tracks[activeTrackIdx];
+    const subdivs = normalizeBeatSubdivs(cur, activeTrk);
     const subdivOpts = ALLOWED_SUBDIVS.map(n =>
       `<option value="${n}" ${subdivs[0] === n ? "selected" : ""}>${n} note${n > 1 ? "s" : ""} per beat</option>`
     ).join("");
 
     openModal(`
-      <h3>Bar ${selBar + 1} Meter, Tempo & Beats</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0;">Current per-beat pattern: [${subdivs.join(", ")}]. Use the Beat Mixer tab in the input panel to customize each beat individually.</p>
+      <h3>Bar ${selBar + 1} Meter, Tempo &amp; ${activeTrk.name} Beats</h3>
+      <p style="font-size:12px; color:var(--muted); margin:0;">Notes per beat applies only to <strong>${activeTrk.name}</strong>; other tabs keep their own note grid.</p>
       <div style="display:flex; gap:8px;">
         <label style="flex:1;">Beats (Top)
           <input id="tsNum" type="number" min="1" max="16" value="${cur.num}" />
@@ -2450,7 +2557,7 @@
           </select>
         </label>
       </div>
-      <label>Default Notes Per Beat
+      <label>Notes Per Beat (${activeTrk.name} only)
         <select id="barSubdivSel">${subdivOpts}</select>
       </label>
       <label>Tempo (BPM)
@@ -2470,21 +2577,34 @@
       const num = Math.max(1, Math.min(16, Number(document.getElementById("tsNum").value) || 4));
       const den = Number(document.getElementById("tsDen").value) || 4;
       const tempo = Math.max(40, Math.min(320, Number(document.getElementById("barTempo").value) || 140));
-      const defaultPerBeat = Number(document.getElementById("barSubdivSel").value) || 4;
+      const newBeatCount = Number(document.getElementById("barSubdivSel").value) || 4;
       const forward = document.getElementById("applyForward").checked;
 
       for (let b = selBar; b < song.bars.length; b++) {
         if (!forward && b > selBar) break;
         const barObj = song.bars[b];
-        const oldSubdivs = [...normalizeBeatSubdivs(barObj)];
-        const newSubdivs = Array.from({ length: num }, (_, i) => oldSubdivs[i] || defaultPerBeat);
-        const nextMeta = { num, den, tempo, notesPerBeat: newSubdivs[0], beatSubdivs: newSubdivs };
-        const newCols = getColsForBar(nextMeta);
-        song.bars[b] = nextMeta;
-        song.tracks.forEach(trk => {
-          const resampled = resampleMeasureToSubdivs(trk.measures[b], oldSubdivs, newSubdivs);
-          trk.measures[b] = resampled.map(row =>
-            Array.from({ length: newCols }, (_, c) => row[c] || null)
+        barObj.num = num;
+        barObj.den = den;
+        barObj.tempo = tempo;
+
+        const oldTrkSubdivs = [...normalizeBeatSubdivs(barObj, activeTrk)];
+        const newTrkSubdivs = Array.from({ length: num }, () => newBeatCount);
+        activeTrk.barSubdivs[barObj.id] = newTrkSubdivs;
+        const newTrkCols = getColsForBar(barObj, activeTrk);
+        const resampledTrk = resampleMeasureToSubdivs(activeTrk.measures[b], oldTrkSubdivs, newTrkSubdivs);
+        activeTrk.measures[b] = resampledTrk.map(row =>
+          Array.from({ length: newTrkCols }, (_, c) => row[c] || null)
+        );
+
+        song.tracks.forEach((otherTrk, idx) => {
+          if (idx === activeTrackIdx) return;
+          const oldOtherSubdivs = [...normalizeBeatSubdivs(barObj, otherTrk)];
+          const newOtherSubdivs = Array.from({ length: num }, (_, i) => oldOtherSubdivs[i] || normalizeBeatSubdivs(barObj)[i] || 4);
+          otherTrk.barSubdivs[barObj.id] = newOtherSubdivs;
+          const newOtherCols = getColsForBar(barObj, otherTrk);
+          const resampledOther = resampleMeasureToSubdivs(otherTrk.measures[b], oldOtherSubdivs, newOtherSubdivs);
+          otherTrk.measures[b] = resampledOther.map(row =>
+            Array.from({ length: newOtherCols }, (_, c) => row[c] || null)
           );
         });
       }
@@ -2563,10 +2683,10 @@
       }
 
       song.bars.forEach((b, bIdx) => {
-        const cols = getColsForBar(b);
+        const cols = getColsForBar(b, trk);
         const grid = trk.measures[bIdx];
         for (let c = 0; c < cols; c++) {
-          const slotInfo = getColumnSlotInfo(c, b);
+          const slotInfo = getColumnSlotInfo(c, b, trk);
           const beatOffsetTicks = slotInfo.beatIdx * ticksPerQuarter;
           const subOffsetTicks = Math.round(((slotInfo.slot - 1) / slotInfo.perBeat) * ticksPerQuarter);
           const stepTick = curTick + beatOffsetTicks + subOffsetTicks;
@@ -2584,7 +2704,7 @@
               let sustainTicks = stepTicks;
               for (let nextC = c + 1; nextC < cols; nextC++) {
                 if (rowArr[nextC] && rowArr[nextC].ring) {
-                  const nextInfo = getColumnSlotInfo(nextC, b);
+                  const nextInfo = getColumnSlotInfo(nextC, b, trk);
                   sustainTicks += Math.max(20, Math.round(ticksPerQuarter / nextInfo.perBeat));
                 } else {
                   break;
@@ -2622,7 +2742,7 @@
 
   document.getElementById("exportBtn").onclick = () => {
     openModal(`
-      <h3>Export, MIDI & Print</h3>
+      <h3>Export, MIDI &amp; Print</h3>
       <button class="btn btn-cyan" id="dlMidiBtn" style="padding:12px; justify-content:center;">
         🎹 Export Standard MIDI (.mid) for DAW
       </button>
@@ -2681,7 +2801,7 @@
     `).join("");
 
     openModal(`
-      <h3>Saved Songs & Backup</h3>
+      <h3>Saved Songs &amp; Backup</h3>
       <button class="btn btn-cyan" id="newSongBtn">+ Create Brand New Blank Song</button>
       <label>Import Song File (.json) from iPhone Files
         <input type="file" id="importJsonInput" accept=".json" />
@@ -2695,8 +2815,7 @@
     document.querySelectorAll(".load-song-btn").forEach(btn => {
       btn.onclick = () => {
         stopPlayback();
-        song = allSongs[btn.dataset.id];
-        song.bars.forEach(b => normalizeBeatSubdivs(b));
+        song = ensureSongSchema(allSongs[btn.dataset.id]);
         localStorage.setItem("riffforge_last_song_id", song.id);
         document.getElementById("songTitle").value = song.title;
         activeTrackIdx = 0;
@@ -2720,8 +2839,7 @@
           stopPlayback();
           const remaining = Object.values(allSongs);
           if (remaining.length > 0) {
-            song = remaining[remaining.length - 1];
-            song.bars.forEach(b => normalizeBeatSubdivs(b));
+            song = ensureSongSchema(remaining[remaining.length - 1]);
             localStorage.setItem("riffforge_last_song_id", song.id);
           } else {
             song = createBlankSong();
@@ -2757,8 +2875,7 @@
           if (loaded && loaded.tracks && loaded.bars) {
             stopPlayback();
             if (!loaded.id) loaded.id = "song_" + Date.now();
-            loaded.bars.forEach(b => normalizeBeatSubdivs(b));
-            song = loaded;
+            song = ensureSongSchema(loaded);
             document.getElementById("songTitle").value = song.title;
             activeTrackIdx = 0;
             selBar = 0; selRow = 0; selCol = 0; activeBeatMixerIdx = 0;
@@ -2778,13 +2895,18 @@
 
   document.getElementById("addBarBtn").onclick = () => {
     const lastBar = song.bars[song.bars.length - 1];
+    const newBarId = `bar_${Date.now()}_${song.bars.length}`;
     const newBarMeta = {
       ...lastBar,
+      id: newBarId,
       beatSubdivs: [...normalizeBeatSubdivs(lastBar)]
     };
-    const cols = getColsForBar(newBarMeta);
     song.bars.push(newBarMeta);
     song.tracks.forEach(trk => {
+      const trkSub = [...normalizeBeatSubdivs(lastBar, trk)];
+      if (!trk.barSubdivs) trk.barSubdivs = {};
+      trk.barSubdivs[newBarId] = trkSub;
+      const cols = getColsForBar(newBarMeta, trk);
       const rows = trk.measures[0].length;
       trk.measures.push(createEmptyMeasure(cols, rows));
     });
