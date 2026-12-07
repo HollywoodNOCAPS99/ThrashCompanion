@@ -373,15 +373,16 @@
       width: 100%;
     }
 
-    /* Collapsible Input Panel */
+    /* Collapsible Keyboard-Sized Multi-Tab Input Drawer */
     #inputDrawer {
       background: var(--panel);
       border-top: 2px solid var(--accent);
-      transition: max-height 0.25s ease;
       display: flex;
       flex-direction: column;
       z-index: 30;
+      flex-shrink: 0;
     }
+    #inputDrawer.collapsed .panel-tab-strip,
     #inputDrawer.collapsed .drawer-body {
       display: none;
     }
@@ -389,20 +390,49 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 6px 12px;
+      padding: 5px 10px;
       background: var(--panel-2);
       cursor: pointer;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       gap: 8px;
     }
+    .panel-tab-strip {
+      display: flex;
+      align-items: stretch;
+      background: #10131a;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      gap: 2px;
+      padding: 3px 6px 0;
+    }
+    .panel-tab-btn {
+      background: #171b24;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 6px 6px 0 0;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .panel-tab-btn.active {
+      background: var(--panel);
+      border-color: var(--accent);
+      color: #fff;
+    }
     .drawer-body {
-      padding: 8px;
-      max-height: 310px;
+      height: 215px;
+      max-height: 215px;
       overflow-y: auto;
+      overflow-x: hidden;
+      padding: 7px 8px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
 
     /* Input Panel Action & Beat Mixer Strip */
@@ -427,10 +457,10 @@
       background: #0d1016;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 5px 7px;
+      padding: 6px 7px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .beat-mixer-top {
       display: flex;
@@ -472,10 +502,11 @@
       display: flex;
       gap: 4px;
       overflow-x: auto;
+      flex-shrink: 0;
     }
     .tech-btn {
       flex: 1;
-      padding: 6px 4px;
+      padding: 5px 4px;
       font-size: 11px;
       font-weight: 700;
       background: #11151c;
@@ -493,17 +524,17 @@
     }
     .num-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 4px;
     }
     .num-btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 8px 0;
-      border-radius: 6px;
+      padding: 7px 0;
+      border-radius: 5px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12.5px;
       text-align: center;
       cursor: pointer;
     }
@@ -516,31 +547,34 @@
       align-items: center;
       background: #0b0d10;
       border: 1px solid var(--border);
-      padding: 5px 10px;
+      padding: 4px 8px;
       border-radius: 6px;
-      font-size: 12px;
+      font-size: 11.5px;
+      flex-shrink: 0;
     }
     .note-readout-val {
       color: var(--cyan);
       font-weight: 800;
-      font-size: 13px;
+      font-size: 12.5px;
     }
     .piano-scroll {
       overflow-x: auto;
-      padding-bottom: 6px;
+      overflow-y: hidden;
+      padding-bottom: 4px;
       background: #090a0d;
       border-radius: 6px;
       border: 1px solid var(--border);
+      flex-shrink: 0;
     }
     .piano-keys {
       position: relative;
-      height: 110px;
+      height: 102px;
       display: flex;
       width: max-content;
     }
     .white-key {
       width: 30px;
-      height: 110px;
+      height: 102px;
       background: #f8fafc;
       border: 1px solid #94a3b8;
       border-radius: 0 0 4px 4px;
@@ -558,7 +592,7 @@
     .black-key {
       position: absolute;
       width: 20px;
-      height: 68px;
+      height: 62px;
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 0 0 3px 3px;
@@ -577,13 +611,13 @@
     .drum-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
     .drum-btn {
       background: var(--panel-2);
       border: 1px solid var(--border);
       color: #fff;
-      padding: 10px 6px;
+      padding: 8px 6px;
       border-radius: 6px;
       font-weight: 700;
       font-size: 11px;
@@ -685,12 +719,13 @@
   <!-- Main Multi-Measure Tablature View -->
   <main id="tabWorkspace"></main>
 
-  <!-- Collapsible Bottom Input Panel -->
+  <!-- Collapsible Keyboard-Sized Multi-Tab Input Panel -->
   <section id="inputDrawer">
     <div class="drawer-handle" id="drawerToggle">
-      <span id="drawerTitle">▼ Fretboard & Technique Pad (6-String Metal Guitar)</span>
+      <span id="drawerTitle">▼ Input Panel</span>
       <span style="color:var(--cyan);">Tap to Collapse/Expand</span>
     </div>
+    <div class="panel-tab-strip" id="panelTabStrip"></div>
     <div class="drawer-body" id="drawerBody"></div>
   </section>
 
@@ -920,6 +955,7 @@
   let selRow = 0;
   let selCol = 0;
   let activeBeatMixerIdx = 0;
+  let activePanelTab = "notes"; // "notes" | "tech" | "beats" | "bar"
   let activeTech = "";
   let ringModeEnabled = false;
   let copiedBarData = null;
@@ -1484,7 +1520,7 @@
      7. DRAG-TO-RING SUSTAIN & BAR CLEAR / DELETE HELPERS
      ========================================================================= */
   let isDraggingRing = false;
-  let dragAnchor = null; // { barIdx, rowIdx, colIdx, sourceCell }
+  let dragAnchor = null;
 
   function applyRingAcrossRange(barIdx, rowIdx, startCol, endCol, sourceCell) {
     const track = song.tracks[activeTrackIdx];
@@ -1535,7 +1571,7 @@
   }
 
   /* =========================================================================
-     8. RENDERING UI (FIT-TO-SCREEN MEASURES + INPUT PANEL CONTROLS)
+     8. RENDERING UI (FIT-TO-SCREEN MEASURES + KEYBOARD-SIZED MULTI-TAB PANEL)
      ========================================================================= */
   function fitMeasureCardsToViewport() {
     const ws = document.getElementById("tabWorkspace");
@@ -1812,117 +1848,27 @@
     fitMeasureCardsToViewport();
   }
 
-  function buildInputPanelTopControls(tpl) {
-    const barMeta = song.bars[selBar] || song.bars[0];
-    const subdivs = normalizeBeatSubdivs(barMeta);
-    if (activeBeatMixerIdx >= subdivs.length) activeBeatMixerIdx = 0;
+  function renderPanelTabs(tpl) {
+    const strip = document.getElementById("panelTabStrip");
+    strip.innerHTML = "";
+    const tabs = [
+      { id: "notes", label: tpl.category === "strings" ? "Frets & Ring" : tpl.category === "keys" ? "88-Key Roll" : "Drum Pads" },
+      ...(tpl.category === "strings" ? [{ id: "tech", label: "Techniques" }] : []),
+      { id: "beats", label: "Beat Mixer" },
+      { id: "bar", label: "Bar Actions" }
+    ];
+    if (!tabs.some(t => t.id === activePanelTab)) activePanelTab = "notes";
 
-    const wrap = document.createElement("div");
-    wrap.style.display = "flex";
-    wrap.style.flexDirection = "column";
-    wrap.style.gap = "6px";
-
-    // Row 1: Ring / Drag Sustain + Clear Bar + Delete Bar
-    const utilBar = document.createElement("div");
-    utilBar.className = "panel-utility-bar";
-
-    const leftGroup = document.createElement("div");
-    leftGroup.className = "panel-group";
-
-    if (tpl.category !== "drums") {
-      const ringBtn = document.createElement("button");
-      ringBtn.className = "btn btn-ring" + (ringModeEnabled ? " active" : "");
-      ringBtn.textContent = ringModeEnabled ? "~ Ring Note: ON" : "~ Ring Note";
-      ringBtn.title = "Insert ~ ring sustain or drag across counts on a note to ring";
-      ringBtn.onclick = () => {
-        ringModeEnabled = !ringModeEnabled;
-        if (ringModeEnabled) {
-          insertRingAtCurrentCell();
-        }
+    tabs.forEach(t => {
+      const btn = document.createElement("button");
+      btn.className = "panel-tab-btn" + (activePanelTab === t.id ? " active" : "");
+      btn.textContent = t.label;
+      btn.onclick = () => {
+        activePanelTab = t.id;
         renderDrawer();
       };
-      leftGroup.appendChild(ringBtn);
-    }
-
-    const clearBarBtn = document.createElement("button");
-    clearBarBtn.className = "btn";
-    clearBarBtn.textContent = "🧹 Clear Bar";
-    clearBarBtn.onclick = () => {
-      if (confirm(`Clear all notes in Bar ${selBar + 1} for ${song.tracks[activeTrackIdx].name}?`)) {
-        clearCurrentBar(selBar);
-      }
-    };
-    leftGroup.appendChild(clearBarBtn);
-
-    const delBarBtn = document.createElement("button");
-    delBarBtn.className = "btn btn-danger";
-    delBarBtn.textContent = "🗑 Delete Bar";
-    delBarBtn.onclick = () => {
-      if (song.bars.length === 1) {
-        if (confirm("Bar 1 is the only bar. Clear all notes in Bar 1?")) {
-          clearCurrentBar(0);
-        }
-      } else if (confirm(`Delete Bar ${selBar + 1} across all tracks?`)) {
-        deleteCurrentBar(selBar);
-      }
-    };
-    leftGroup.appendChild(delBarBtn);
-
-    utilBar.appendChild(leftGroup);
-    wrap.appendChild(utilBar);
-
-    // Row 2: Manual Per-Beat Subdivision Mixer (Mix different beat counts in one bar)
-    const beatBox = document.createElement("div");
-    beatBox.className = "beat-mixer-box";
-
-    const topLine = document.createElement("div");
-    topLine.className = "beat-mixer-top";
-    topLine.innerHTML = `<span style="color:var(--gold); font-weight:700;">Bar ${selBar + 1} Beat Mixer (Mix beats in 1 bar):</span>`;
-
-    const beatTabs = document.createElement("div");
-    beatTabs.className = "beat-tabs";
-    subdivs.forEach((nPerBeat, bIdx) => {
-      const bPill = document.createElement("button");
-      bPill.className = "beat-pill" + (activeBeatMixerIdx === bIdx ? " active" : "");
-      bPill.textContent = `B${bIdx + 1} (${nPerBeat})`;
-      bPill.onclick = () => {
-        activeBeatMixerIdx = bIdx;
-        const pos = getColumnSlotInfo(selCol, barMeta);
-        if (pos.beatIdx !== bIdx) {
-          let start = 0;
-          for (let i = 0; i < bIdx; i++) start += subdivs[i];
-          selCol = start;
-          renderToolbar();
-          renderWorkspace();
-        }
-        renderDrawer();
-      };
-      beatTabs.appendChild(bPill);
+      strip.appendChild(btn);
     });
-    topLine.appendChild(beatTabs);
-    beatBox.appendChild(topLine);
-
-    const subRow = document.createElement("div");
-    subRow.className = "beat-subdiv-btns";
-    const curBeatCount = subdivs[activeBeatMixerIdx] || 4;
-    const lblSpan = document.createElement("span");
-    lblSpan.style.fontSize = "11px";
-    lblSpan.style.color = "var(--muted)";
-    lblSpan.style.marginRight = "4px";
-    lblSpan.textContent = `Beat ${activeBeatMixerIdx + 1} notes:`;
-    subRow.appendChild(lblSpan);
-
-    ALLOWED_SUBDIVS.forEach(cnt => {
-      const sBtn = document.createElement("button");
-      sBtn.className = "subdiv-btn" + (curBeatCount === cnt ? " active" : "");
-      sBtn.textContent = `${cnt}/beat`;
-      sBtn.onclick = () => setSingleBeatSubdivision(selBar, activeBeatMixerIdx, cnt);
-      subRow.appendChild(sBtn);
-    });
-    beatBox.appendChild(subRow);
-    wrap.appendChild(beatBox);
-
-    return wrap;
   }
 
   function renderDrawer() {
@@ -1931,10 +1877,109 @@
     const body = document.getElementById("drawerBody");
     const title = document.getElementById("drawerTitle");
     body.innerHTML = "";
-    body.appendChild(buildInputPanelTopControls(tpl));
+    renderPanelTabs(tpl);
 
-    if (tpl.category === "strings") {
-      title.textContent = `▼ Fret & Metal Technique Pad (${track.name})`;
+    const tabLabelMap = {
+      notes: tpl.category === "strings" ? "Frets & Ring" : tpl.category === "keys" ? "88-Key Roll" : "Drum Pads",
+      tech: "Techniques",
+      beats: "Beat Mixer",
+      bar: "Bar Actions"
+    };
+    title.textContent = `▼ ${track.name} — ${tabLabelMap[activePanelTab] || "Input"}`;
+
+    if (activePanelTab === "bar") {
+      const utilBar = document.createElement("div");
+      utilBar.className = "panel-utility-bar";
+      const leftGroup = document.createElement("div");
+      leftGroup.className = "panel-group";
+
+      const clearBarBtn = document.createElement("button");
+      clearBarBtn.className = "btn";
+      clearBarBtn.textContent = "🧹 Clear Bar";
+      clearBarBtn.onclick = () => {
+        if (confirm(`Clear all notes in Bar ${selBar + 1} for ${track.name}?`)) {
+          clearCurrentBar(selBar);
+        }
+      };
+      leftGroup.appendChild(clearBarBtn);
+
+      const delBarBtn = document.createElement("button");
+      delBarBtn.className = "btn btn-danger";
+      delBarBtn.textContent = "🗑 Delete Bar";
+      delBarBtn.onclick = () => {
+        if (song.bars.length === 1) {
+          if (confirm("Bar 1 is the only bar. Clear all notes in Bar 1?")) {
+            clearCurrentBar(0);
+          }
+        } else if (confirm(`Delete Bar ${selBar + 1} across all tracks?`)) {
+          deleteCurrentBar(selBar);
+        }
+      };
+      leftGroup.appendChild(delBarBtn);
+
+      utilBar.appendChild(leftGroup);
+      body.appendChild(utilBar);
+      return;
+    }
+
+    if (activePanelTab === "beats") {
+      const barMeta = song.bars[selBar] || song.bars[0];
+      const subdivs = normalizeBeatSubdivs(barMeta);
+      if (activeBeatMixerIdx >= subdivs.length) activeBeatMixerIdx = 0;
+
+      const beatBox = document.createElement("div");
+      beatBox.className = "beat-mixer-box";
+
+      const topLine = document.createElement("div");
+      topLine.className = "beat-mixer-top";
+      topLine.innerHTML = `<span style="color:var(--gold); font-weight:700;">Bar ${selBar + 1} Beat Mixer:</span>`;
+
+      const beatTabs = document.createElement("div");
+      beatTabs.className = "beat-tabs";
+      subdivs.forEach((nPerBeat, bIdx) => {
+        const bPill = document.createElement("button");
+        bPill.className = "beat-pill" + (activeBeatMixerIdx === bIdx ? " active" : "");
+        bPill.textContent = `B${bIdx + 1} (${nPerBeat})`;
+        bPill.onclick = () => {
+          activeBeatMixerIdx = bIdx;
+          const pos = getColumnSlotInfo(selCol, barMeta);
+          if (pos.beatIdx !== bIdx) {
+            let start = 0;
+            for (let i = 0; i < bIdx; i++) start += subdivs[i];
+            selCol = start;
+            renderToolbar();
+            renderWorkspace();
+          }
+          renderDrawer();
+        };
+        beatTabs.appendChild(bPill);
+      });
+      topLine.appendChild(beatTabs);
+      beatBox.appendChild(topLine);
+
+      const subRow = document.createElement("div");
+      subRow.className = "beat-subdiv-btns";
+      const curBeatCount = subdivs[activeBeatMixerIdx] || 4;
+      const lblSpan = document.createElement("span");
+      lblSpan.style.fontSize = "11px";
+      lblSpan.style.color = "var(--muted)";
+      lblSpan.style.marginRight = "4px";
+      lblSpan.textContent = `Beat ${activeBeatMixerIdx + 1} notes:`;
+      subRow.appendChild(lblSpan);
+
+      ALLOWED_SUBDIVS.forEach(cnt => {
+        const sBtn = document.createElement("button");
+        sBtn.className = "subdiv-btn" + (curBeatCount === cnt ? " active" : "");
+        sBtn.textContent = `${cnt}/beat`;
+        sBtn.onclick = () => setSingleBeatSubdivision(selBar, activeBeatMixerIdx, cnt);
+        subRow.appendChild(sBtn);
+      });
+      beatBox.appendChild(subRow);
+      body.appendChild(beatBox);
+      return;
+    }
+
+    if (activePanelTab === "tech" && tpl.category === "strings") {
       const techs = [
         { code: "", label: "Normal" },
         { code: "PM", label: "Palm Mute" },
@@ -1963,6 +2008,50 @@
         techRow.appendChild(b);
       });
       body.appendChild(techRow);
+      return;
+    }
+
+    /* Default "notes" tab */
+    if (tpl.category === "strings") {
+      const topRow = document.createElement("div");
+      topRow.className = "panel-utility-bar";
+      const leftGrp = document.createElement("div");
+      leftGrp.className = "panel-group";
+
+      const ringBtn = document.createElement("button");
+      ringBtn.className = "btn btn-ring" + (ringModeEnabled ? " active" : "");
+      ringBtn.textContent = ringModeEnabled ? "~ Ring: ON" : "~ Ring Note";
+      ringBtn.title = "Insert ~ ring sustain or drag across counts on a note";
+      ringBtn.onclick = () => {
+        ringModeEnabled = !ringModeEnabled;
+        if (ringModeEnabled) insertRingAtCurrentCell();
+        renderDrawer();
+      };
+      leftGrp.appendChild(ringBtn);
+
+      const activeBadge = document.createElement("span");
+      activeBadge.style.fontSize = "11px";
+      activeBadge.style.color = "var(--gold)";
+      activeBadge.textContent = activeTech ? `Tech: ${activeTech}` : "Tech: Normal";
+      leftGrp.appendChild(activeBadge);
+
+      const rightGrp = document.createElement("div");
+      rightGrp.className = "panel-group";
+      const clearBtn = document.createElement("button");
+      clearBtn.className = "btn btn-danger";
+      clearBtn.textContent = "DEL";
+      clearBtn.onclick = () => clearCurrentCell();
+      rightGrp.appendChild(clearBtn);
+
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "btn btn-cyan";
+      nextBtn.textContent = "→";
+      nextBtn.onclick = () => advanceCursor();
+      rightGrp.appendChild(nextBtn);
+
+      topRow.appendChild(leftGrp);
+      topRow.appendChild(rightGrp);
+      body.appendChild(topRow);
 
       const grid = document.createElement("div");
       grid.className = "num-grid";
@@ -1973,31 +2062,17 @@
         btn.onclick = () => inputStringFret(fret);
         grid.appendChild(btn);
       }
-      const clearBtn = document.createElement("button");
-      clearBtn.className = "num-btn";
-      clearBtn.style.background = "#450a0a";
-      clearBtn.textContent = "DEL";
-      clearBtn.onclick = () => clearCurrentCell();
-      grid.appendChild(clearBtn);
-
-      const nextBtn = document.createElement("button");
-      nextBtn.className = "num-btn";
-      nextBtn.style.background = "#164e63";
-      nextBtn.textContent = "→";
-      nextBtn.onclick = () => advanceCursor();
-      grid.appendChild(nextBtn);
-
       body.appendChild(grid);
 
     } else if (tpl.category === "keys") {
-      title.textContent = `▼ 88-Key ${tpl.label} & Line Input`;
       const readout = document.createElement("div");
       readout.className = "note-readout-bar";
       readout.innerHTML = `
-        <span>Playing / Selected Note: <span class="note-readout-val" id="liveKeyReadout">${lastAuditionedNote}</span></span>
+        <span>Note: <span class="note-readout-val" id="liveKeyReadout">${lastAuditionedNote}</span></span>
         <div style="display:flex; gap:4px;">
-          <button class="btn" id="keyDelBtn">DEL</button>
-          <button class="btn btn-cyan" id="keyNextBtn">Step →</button>
+          <button class="btn btn-ring ${ringModeEnabled ? "active" : ""}" id="keyRingBtn">${ringModeEnabled ? "~ Ring ON" : "~ Ring"}</button>
+          <button class="btn btn-danger" id="keyDelBtn">DEL</button>
+          <button class="btn btn-cyan" id="keyNextBtn">→</button>
         </div>
       `;
       body.appendChild(readout);
@@ -2007,7 +2082,7 @@
       tpl.staffLines.forEach((lineName, idx) => {
         const lb = document.createElement("button");
         lb.className = "tech-btn" + (selRow === idx ? " active" : "");
-        lb.textContent = `Line ${idx + 1}: ${lineName}`;
+        lb.textContent = `${idx + 1}:${lineName}`;
         lb.onclick = () => {
           selRow = idx;
           renderWorkspace();
@@ -2051,11 +2126,15 @@
       body.appendChild(scrollWrap);
       setTimeout(() => { scrollWrap.scrollLeft = 620; }, 10);
 
+      document.getElementById("keyRingBtn").onclick = () => {
+        ringModeEnabled = !ringModeEnabled;
+        if (ringModeEnabled) insertRingAtCurrentCell();
+        renderDrawer();
+      };
       document.getElementById("keyDelBtn").onclick = clearCurrentCell;
       document.getElementById("keyNextBtn").onclick = advanceCursor;
 
     } else if (tpl.category === "drums") {
-      title.textContent = "▼ Acoustic Drum Kit Standard Tab Pad";
       const grid = document.createElement("div");
       grid.className = "drum-grid";
       tpl.pieces.forEach((piece, rIdx) => {
@@ -2329,7 +2408,7 @@
 
     openModal(`
       <h3>Bar ${selBar + 1} Meter, Tempo & Beats</h3>
-      <p style="font-size:12px; color:var(--muted); margin:0;">Current per-beat pattern: [${subdivs.join(", ")}]. Use the Input Panel Beat Mixer to customize each beat individually.</p>
+      <p style="font-size:12px; color:var(--muted); margin:0;">Current per-beat pattern: [${subdivs.join(", ")}]. Use the Beat Mixer tab in the input panel to customize each beat individually.</p>
       <div style="display:flex; gap:8px;">
         <label style="flex:1;">Beats (Top)
           <input id="tsNum" type="number" min="1" max="16" value="${cur.num}" />
